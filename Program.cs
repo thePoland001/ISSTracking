@@ -2,25 +2,20 @@ using ISSTracking.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// ALL service registration goes here, before Build()
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+builder.Services.AddHttpClient("OpenNotify", client =>
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+    client.BaseAddress = new Uri("http://api.open-notify.org/");
+});
 
+var app = builder.Build(); // <-- nothing new gets registered after this line
+
+
+app.UseStaticFiles();
 app.UseAntiforgery();
-
-app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

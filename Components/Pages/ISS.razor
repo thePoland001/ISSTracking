@@ -1,0 +1,92 @@
+@page "/iss"
+@using System.Text.Json
+@using ISSTracking.Models
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>ISS Location</PageTitle>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h2 class="mb-1">International Space Station</h2>
+                            <p class="mb-0 text-white-50">Live location from the Open Notify API</p>
+                        </div>
+                        <span class="badge bg-light text-dark">Live</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            <strong>Unable to load ISS data:</strong>
+                            <div>@_errorMessage</div>
+                        </div>
+                    }
+                    else if (_issNow == null)
+                    {
+                        <div class="d-flex align-items-center justify-content-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <span class="ms-3">Fetching current ISS coordinates...</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row gy-3">
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-uppercase text-muted small mb-2">Latitude</div>
+                                    <div class="fs-3 fw-semibold">@_issNow.IssPosition.Latitude</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-uppercase text-muted small mb-2">Longitude</div>
+                                    <div class="fs-3 fw-semibold">@_issNow.IssPosition.Longitude</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="text-uppercase text-muted small mb-2">Timestamp</div>
+                                    <div class="fs-6 fw-medium">@DateTimeOffset.FromUnixTimeSeconds(_issNow.Timestamp).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") UTC</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="alert alert-info mb-0" role="alert">
+                                <strong>API status:</strong> @_issNow.Message
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IssNowResponse? _issNow;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var client = HttpClientFactory.CreateClient("OpenNotify");
+            _issNow = await client.GetFromJsonAsync<IssNowResponse>(
+                "iss-now.json",
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower }
+            );
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+    }
+}
